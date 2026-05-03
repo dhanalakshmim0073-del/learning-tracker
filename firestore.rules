@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'dhanalakshmim0073@gmail.com' && request.auth.token.email_verified == true
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Users ---
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.name is string && data.name.size() > 0 &&
+             data.email == request.auth.token.email &&
+             data.role in ['student', 'teacher'] &&
+             (data.classLevel == null || data.classLevel in ['6', '7', '8', '9', '10']);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) &&
+                    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'classLevel', 'completedLessons']));
+    }
+
+    // --- Lessons ---
+    function isValidLesson(data) {
+      return data.title is string && data.title.size() > 0 &&
+             data.youtubeId is string && data.youtubeId.size() > 0 &&
+             data.classLevel is string;
+    }
+
+    match /lessons/{lessonId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin() && isValidLesson(request.resource.data);
+    }
+
+    // --- Tests ---
+    function isValidTest(data) {
+      return data.title is string && data.title.size() > 0 &&
+             data.classLevel is string &&
+             data.questions is list && data.questions.size() > 0;
+    }
+
+    match /tests/{testId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin() && isValidTest(request.resource.data);
+    }
+
+    // --- Results ---
+    function isValidResult(data) {
+      return data.userId == request.auth.uid &&
+             data.score is number && data.total is number &&
+             data.testId is string;
+    }
+
+    match /results/{resultId} {
+      allow get: if isSignedIn() && (isOwner(resource.data.userId) || isAdmin());
+      allow list: if isSignedIn() && (request.query.limit <= 100); // More restrictive list
+      allow create: if isSignedIn() && isValidResult(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    // --- Doubts ---
+    function isValidDoubt(data) {
+      return data.userId == request.auth.uid &&
+             data.question is string && data.question.size() > 0 &&
+             data.status in ['open', 'resolved'];
+    }
+
+    match /doubts/{doubtId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidDoubt(request.resource.data);
+      allow update: if isSignedIn() && (
+        (isOwner(resource.data.userId) && isValidDoubt(request.resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['question'])) ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}

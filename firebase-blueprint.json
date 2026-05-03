@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "teacher"] },
+        "classLevel": { "type": "string", "enum": ["6", "7", "8", "9", "10"] },
+        "completedLessons": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Educational lesson details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "youtubeId": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["classLevel", "title", "youtubeId"]
+    },
+    "Test": {
+      "title": "Test",
+      "description": "Weekly MCQ test",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "title": { "type": "string" },
+        "weekNumber": { "type": "number" },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "options": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "answer": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["classLevel", "title", "questions"]
+    },
+    "TestResult": {
+      "title": "TestResult",
+      "description": "Result of a student's test",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "testId": { "type": "string" },
+        "score": { "type": "number" },
+        "total": { "type": "number" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "testId", "score", "total"]
+    },
+    "Doubt": {
+      "title": "Doubt",
+      "description": "Student's doubt/question",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "classLevel": { "type": "string" },
+        "question": { "type": "string" },
+        "answer": { "type": "string" },
+        "answeredBy": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "question", "status"]
+    }
+  },
+  "firestore": {
+    "users": {
+      "schema": "User",
+      "description": "Stored user profiles"
+    },
+    "lessons": {
+      "schema": "Lesson",
+      "description": "Learning content"
+    },
+    "tests": {
+      "schema": "Test",
+      "description": "Weekly assessments"
+    },
+    "results": {
+      "schema": "TestResult",
+      "description": "Student performance records"
+    },
+    "doubts": {
+      "schema": "Doubt",
+      "description": "Student questions and expert answers"
+    }
+  }
+}
